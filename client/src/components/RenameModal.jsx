@@ -12,6 +12,8 @@ import {
   AlertCircle,
   Loader2
 } from "lucide-react";
+import PropTypes from "prop-types";
+import "./DriveActionModals.css";
 function RenameModal({
   renameType,
   renameValue,
@@ -22,12 +24,15 @@ function RenameModal({
   isProcessing = false,
 }) {
   const inputRef = useRef(null);
+  const initialRenameValueRef = useRef(renameValue);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (inputRef.current) {
       inputRef.current.focus();
 
-      const dotIndex = renameValue.lastIndexOf(".");
+      const dotIndex = initialRenameValueRef.current.lastIndexOf(".");
       if (dotIndex > 0) {
         inputRef.current.setSelectionRange(0, dotIndex);
       } else {
@@ -37,7 +42,7 @@ function RenameModal({
 
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
-        onClose();
+        onCloseRef.current();
       }
     };
     document.addEventListener("keydown", handleKeyDown);
@@ -62,21 +67,21 @@ function RenameModal({
   const getIcon = (type) => {
     switch (type) {
       case "folder":
-        return <Folder className="w-8 h-8" style={{ color: '#66B2D6' }} />;
+        return <Folder />;
       case "image":
-        return <Image className="w-8 h-8" style={{ color: '#9333EA' }} />;
+        return <Image />;
       case "video":
-        return <Video className="w-8 h-8" style={{ color: '#DC2626' }} />;
+        return <Video />;
       case "audio":
-        return <Music className="w-8 h-8" style={{ color: '#EAB308' }} />;
+        return <Music />;
       case "pdf":
-        return <FileText className="w-8 h-8" style={{ color: '#DC2626' }} />;
+        return <FileText />;
       case "code":
-        return <FileCode className="w-8 h-8" style={{ color: '#10B981' }} />;
+        return <FileCode />;
       case "archive":
-        return <Archive className="w-8 h-8" style={{ color: '#F97316' }} />;
+        return <Archive />;
       default:
-        return <File className="w-8 h-8" style={{ color: '#A3C5D9' }} />;
+        return <File />;
     }
   };
 
@@ -84,89 +89,69 @@ function RenameModal({
   const typeLabel = renameType === "directory" ? "FOLDER" : getFileType(renameValue).toUpperCase();
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center z-50 p-4 animate-fadeIn modal-backdrop">
-      <div className="bg-white rounded-2xl shadow-strong max-w-md w-full animate-scaleIn">
-        {/* Header */}
-        <div className="px-6 py-5 border-b" style={{ borderColor: '#D1D5DB' }}>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: '#E6FAF5' }}>
-              <Edit3 className="w-6 h-6" style={{ color: '#66B2D6' }} />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold" style={{ color: '#2C3E50' }}>
-                Rename {renameType === "file" ? "File" : "Folder"}
-              </h3>
-              <p className="text-sm mt-1" style={{ color: '#A3C5D9' }}>
-                Change the name of this {renameType === "file" ? "file" : "folder"}
-              </p>
-            </div>
+    <div className="cv-rename-overlay">
+      <section
+        className="cv-rename-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cv-rename-title"
+      >
+        <header className="cv-rename-header">
+          <span className="cv-rename-header-icon" aria-hidden="true">
+            <Edit3 size={21} />
+          </span>
+          <div>
+            <p className="cv-rename-eyebrow">File organization</p>
+            <h2 id="cv-rename-title">
+              Rename {renameType === "file" ? "file" : "folder"}
+            </h2>
+            <p>Choose a clear name that’s easy to find later.</p>
           </div>
-        </div>
+        </header>
 
-        {/* Content */}
         <form onSubmit={onRenameSubmit}>
-          <div className="px-6 py-5">
-            {/* Current Item Info */}
-            <div className="flex items-center gap-3 mb-5 pb-4 border-b" style={{ borderColor: '#D1DCE5' }}>
-              <div className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: '#E6FAF5' }}>
+          <div className="cv-rename-content">
+            <div className="cv-rename-current">
+              <span className="cv-rename-file-icon" aria-hidden="true">
                 {getIcon(itemType)}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold truncate" title={renameValue} style={{ color: '#2C3E50' }}>
+              </span>
+              <div className="cv-rename-current-copy">
+                <span>Current name</span>
+                <p title={renameValue}>
                   {renameValue}
-                </div>
-                <div className="text-xs font-medium mt-0.5" style={{ color: '#A3C5D9' }}>
-                  {typeLabel}
-                </div>
+                </p>
               </div>
+              <span className="cv-rename-type">{typeLabel}</span>
             </div>
 
-            {/* Input Field */}
-            <div className="mb-5">
-              <label className="block text-sm font-semibold mb-2" style={{ color: '#2C3E50' }}>
-                New {renameType === "file" ? "File" : "Folder"} Name
+            <div className="cv-rename-field">
+              <label htmlFor="cv-rename-input">
+                New Name
               </label>
               <input
                 ref={inputRef}
+                id="cv-rename-input"
                 type="text"
                 value={renameValue}
                 onChange={(e) => setRenameValue(e.target.value)}
-                className="w-full px-4 py-3 bg-white border-2 rounded-lg transition-all focus:outline-none"
-                style={{
-                  borderColor: extensionError ? '#EF4444' : '#D1DCE5',
-                  color: '#2C3E50'
-                }}
-                onFocus={(e) => e.target.style.borderColor = extensionError ? '#EF4444' : '#66B2D6'}
-                onBlur={(e) => e.target.style.borderColor = extensionError ? '#EF4444' : '#D1DCE5'}
-                placeholder={`Enter new ${renameType === "file" ? "file" : "folder"} name`}
+                className={extensionError ? "has-error" : ""}
+                aria-invalid={Boolean(extensionError)}
+                aria-describedby={extensionError ? "cv-rename-error" : undefined}
+                placeholder="Enter a new name"
               />
               {extensionError && (
-                <p className="mt-2 text-sm text-red-600 flex items-center gap-1 animate-fadeIn">
-                  <AlertCircle className="w-4 h-4" />
+                <p id="cv-rename-error" className="cv-rename-error" role="alert">
+                  <AlertCircle size={16} aria-hidden="true" />
                   <span>{extensionError}</span>
                 </p>
               )}
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex gap-3">
+            <div className="cv-rename-actions">
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 px-4 py-3 text-sm font-semibold rounded-lg transition-all duration-200 border-2"
-                style={{
-                  color: '#2C3E50',
-                  backgroundColor: '#FFFFFF',
-                  borderColor: '#D1DCE5'
-                }}
-                onMouseEnter={(e) => {
-                  e.target.style.backgroundColor = '#fafdff';
-                  e.target.style.borderColor = '#A7DDE9';
-                }}
-                onMouseLeave={(e) => {
-                  e.target.style.backgroundColor = '#FFFFFF';
-                  e.target.style.borderColor = '#D1DCE5';
-                }}
+                className="cv-rename-cancel"
                 disabled={isProcessing}
               >
                 Cancel
@@ -174,26 +159,33 @@ function RenameModal({
               <button
                 type="submit"
                 disabled={!renameValue.trim() || !!extensionError || isProcessing}
-                className="flex-1 px-4 py-3 text-sm font-semibold text-white rounded-lg transition-all duration-200 hover:shadow-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                style={{ backgroundColor: '#66B2D6' }}
-                onMouseEnter={(e) => !e.target.disabled && (e.target.style.backgroundColor = '#5aa0c0')}
-                onMouseLeave={(e) => e.target.style.backgroundColor = '#66B2D6'}
+                className="cv-rename-submit"
               >
                 {isProcessing ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Saving...</span>
+                    <Loader2 size={17} className="cv-rename-spinner" />
+                    <span>Saving…</span>
                   </>
                 ) : (
-                  "Save Changes"
+                  "Save changes"
                 )}
               </button>
             </div>
           </div>
         </form>
-      </div>
+      </section>
     </div>
   );
 }
+
+RenameModal.propTypes = {
+  renameType: PropTypes.oneOf(["file", "directory"]).isRequired,
+  renameValue: PropTypes.string.isRequired,
+  setRenameValue: PropTypes.func.isRequired,
+  onClose: PropTypes.func.isRequired,
+  onRenameSubmit: PropTypes.func.isRequired,
+  extensionError: PropTypes.string,
+  isProcessing: PropTypes.bool,
+};
 
 export default RenameModal;

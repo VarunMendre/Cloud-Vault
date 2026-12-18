@@ -1,22 +1,10 @@
-import { useState } from "react";
-import { 
-  Folder, 
-  FileText, 
-  Image as ImageIcon, 
-  Video, 
-  Archive, 
-  FileCode, 
-  File, 
-  Download, 
-  Info, 
-  AlertTriangle,
-  MoreVertical
-} from "lucide-react";
 import ContextMenu from "./ContextMenu";
 import { formatSize } from "./DetailsPopup";
+import { Folder } from "lucide-react";
 
 function DirectoryItem({
   item,
+  directoryStats,
   handleRowClick,
   activeContextMenu,
   contextMenuPos,
@@ -34,176 +22,139 @@ function DirectoryItem({
   subscriptionStatus,
   showToast,
 }) {
-  const [isHovered, setIsHovered] = useState(false);
-
-
-
-  // Simplified icon rendering since getFileIcon now returns the component
-  const renderIcon = () => {
-    if (item.isDirectory) {
-      return <Folder className="w-6 h-6" style={{ color: '#66B2D6' }} />;
-    }
-    return getFileIcon(item);
-  };
-
   const isUploadingItem = item.id.startsWith("temp-");
 
-  const handleDownload = (e) => {
-    e.stopPropagation();
-    e.preventDefault(); 
-    
-    const statusStr = String(subscriptionStatus || "").toLowerCase().trim();
-    if (["halted", "expired", "paused"].includes(statusStr)) {
-      showToast("Access Restricted: Your subscription is currently paused.", "warning");
-      return;
-    }
-    
-    window.location.href = `${BASE_URL}/file/${item.id}?action=download`;
+  // File extension badge
+  const getExt = (name) => {
+    if (!name || item.isDirectory) return null;
+    const parts = name.split(".");
+    return parts.length > 1 ? parts[parts.length - 1].toUpperCase() : null;
   };
+  const ext = getExt(item.name);
+  const folderStats = item.isDirectory ? directoryStats?.[item.id] : null;
+  const folderSize =
+    folderStats?.status === "loading"
+      ? "Calculating…"
+      : folderStats?.status === "ready" && folderStats.sizeBytes !== null
+        ? formatSize(folderStats.sizeBytes)
+        : "Unavailable";
+  const folderItemCount =
+    folderStats?.status === "loading"
+      ? "Calculating…"
+      : folderStats?.status === "ready" && folderStats.itemCount !== null
+        ? `${folderStats.itemCount} ${folderStats.itemCount === 1 ? "item" : "items"}`
+        : "Unavailable";
 
-  const handleDetailsClick = (e) => {
-    e.stopPropagation();
-    openDetailsPopup(item);
-  };
-
-  // Helper to get file extension
-  const getFileExtension = (filename) => {
-    if (!filename || typeof filename !== 'string' || item.isDirectory) return null;
-    const parts = filename.split('.');
-    if (parts.length > 1) {
-      return parts[parts.length - 1].toUpperCase();
-    }
-    return null;
-  };
-
-  // Helper to format date
-  const formatDate = (dateString) => {
-    if (!dateString) return '';
-    const date = new Date(dateString);
-    return date.toLocaleString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
+  // Short date + time
+  const formatDate = (ds) => {
+    if (!ds) return "";
+    return new Date(ds).toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
     });
   };
 
-  const fileExtension = getFileExtension(item.name);
+  const renderIcon = () => {
+    if (item.isDirectory) return <Folder className="w-5 h-5" style={{ color: "var(--cv-primary)" }} />;
+    return getFileIcon(item);
+  };
 
   return (
     <div
-      className="flex flex-col relative gap-1 border rounded-lg bg-white cursor-pointer hover:bg-opacity-50 group transition-all duration-200"
-      style={{ borderColor: '#D1DCE5' }}
+      className="drive-list-row relative flex items-center gap-3 px-4 py-3 bg-white border border-gray-300 rounded-xl cursor-pointer group transition-all duration-150 hover:bg-gray-50 hover:border-gray-400"
       onClick={() =>
         !(activeContextMenu || isUploading)
           ? handleRowClick(item.isDirectory ? "directory" : "file", item.id)
           : null
       }
       onContextMenu={(e) => handleContextMenu(e, item.id)}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
     >
-      <div className="flex items-start gap-3 p-3">
-        {/* Icon */}
-        <div className="flex-shrink-0 mt-0.5">
-          <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#fafdff' }}>
-            {renderIcon()}
-          </div>
+      {/* Icon */}
+      <div className="drive-list-icon flex-shrink-0 w-9 h-9 rounded-lg bg-gray-50 flex items-center justify-center border border-gray-100">
+        {renderIcon()}
+      </div>
+
+      {/* Name + meta */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 mb-0.5">
+          <span className="drive-list-name font-semibold text-gray-800 text-sm truncate leading-snug">
+            {item.name}
+          </span>
+          {ext && (
+            <span className="flex-shrink-0 inline-block px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-gray-100 text-gray-500 tracking-wide">
+              {ext}
+            </span>
+          )}
+          {item.isDirectory && (
+            <span className="flex-shrink-0 inline-block px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-blue-50 text-blue-500 tracking-wide">
+              Folder
+            </span>
+          )}
         </div>
-
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          {/* Name and Type Badge */}
-          <div className="flex items-center gap-2 mb-1">
-            <span className="font-semibold truncate" style={{ color: '#2C3E50' }}>{item.name}</span>
-            {item.isDirectory ? (
-              <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded" style={{ backgroundColor: '#E6FAF5', color: '#66B2D6' }}>
-                Folder
-              </span>
-            ) : fileExtension ? (
-              <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded" style={{ backgroundColor: '#fafdff', color: '#66B2D6' }}>
-                {fileExtension}
-              </span>
-            ) : null}
-          </div>
-
-          {/* Size and Modified Date */}
-          <div className="flex items-center gap-3 text-xs" style={{ color: '#A3C5D9' }}>
-            <span>Size: {formatSize(item.size || 0)}</span>
-            <span>Modified: {formatDate(item.updatedAt || item.createdAt)}</span>
-          </div>
-        </div>
-
-        {/* Hover Action Buttons - Show on hover */}
-        <div className="flex items-center gap-1">
-          {isHovered && !isUploadingItem && (
+        <div className="drive-list-meta flex items-center gap-3 text-[11px] text-gray-400">
+          <span>
+            Size:{" "}
+            <span className="text-gray-500">
+              {item.isDirectory
+                ? folderSize
+                : formatSize(item.size || 0)}
+            </span>
+          </span>
+          {item.isDirectory && (
             <>
-              {/* Download button - only for files */}
-              {!item.isDirectory && (
-                <div className="relative group/tooltip">
-                  <button
-                    onClick={handleDownload}
-                    className="flex items-center justify-center p-2 rounded-full transition-colors hover:bg-opacity-10"
-                    style={{ color: '#66B2D6' }}
-                    onMouseEnter={(e) => e.target.style.backgroundColor = '#E6FAF5'}
-                    onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
-                    title="Download"
-                  >
-                    <Download className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-              
-              {/* Details button - for both files and folders */}
-              <button
-                onClick={handleDetailsClick}
-                className="flex items-center justify-center p-2 rounded-full transition-colors hover:bg-opacity-10"
-                style={{ color: '#66B2D6' }}
-                onMouseEnter={(e) => e.target.style.backgroundColor = '#E6FAF5'}
-                onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
-                title="Details"
-              >
-                <Info className="w-4 h-4" />
-              </button>
+              <span className="text-gray-300">•</span>
+              <span>
+                Items: <span className="text-gray-500">{folderItemCount}</span>
+              </span>
             </>
           )}
-
-          {/* Three dots for context menu - always visible */}
-          <div
-            className="flex items-center justify-center cursor-pointer rounded-full p-2 transition-colors"
-            style={{ color: '#A3C5D9' }}
-            onMouseEnter={(e) => {
-              e.target.style.color = '#66B2D6';
-              e.target.style.backgroundColor = '#E6FAF5';
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.color = '#A3C5D9';
-              e.target.style.backgroundColor = 'transparent';
-            }}
-            onClick={(e) => handleContextMenu(e, item.id)}
-          >
-            <MoreVertical className="w-5 h-5" />
-          </div>
+          <span className="text-gray-300">•</span>
+          <span>
+            Modified:{" "}
+            <span className="text-gray-500">
+              {formatDate(item.updatedAt || item.createdAt)}
+            </span>
+          </span>
         </div>
       </div>
 
-      {/* PROGRESS BAR: shown if an item is in queue or actively uploading */}
+      {/* Upload progress bar (for uploading items) */}
       {isUploadingItem && (
-        <div className="rounded-[4px] mt-[5px] mb-[8px] overflow-hidden relative mx-[10px]" style={{ backgroundColor: '#D1DCE5' }}>
-          <span className="absolute text-[12px] left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white z-10">{Math.floor(uploadProgress)}%</span>
+        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gray-100 rounded-b-xl overflow-hidden">
           <div
-            className="rounded-[4px] h-[16px] transition-all duration-300"
-            style={{
-              width: `${uploadProgress}%`,
-              backgroundColor: uploadProgress === 100 ? "#10B981" : "#66B2D6",
-            }}
-          ></div>
+            className="h-full bg-primary transition-all duration-300 rounded-full"
+            style={{ width: `${uploadProgress || 0}%` }}
+          />
         </div>
       )}
 
-      {/* Context menu, if active */}
+      {/* 3-dot menu – always visible */}
+      <button
+        aria-label="More options"
+        className="drive-list-menu flex-shrink-0 p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all active:scale-95"
+        onClick={(e) => {
+          e.stopPropagation();
+          handleContextMenu(e, item.id);
+        }}
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+        >
+          <circle cx="12" cy="5" r="1.5" />
+          <circle cx="12" cy="12" r="1.5" />
+          <circle cx="12" cy="19" r="1.5" />
+        </svg>
+      </button>
+
+      {/* Context menu (portal renders to body) */}
       {activeContextMenu === item.id && (
         <ContextMenu
           item={item}

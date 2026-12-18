@@ -3,12 +3,14 @@ import User from "../../models/userModel.js";
 import File from "../../models/fileModel.js";
 import { getRootDirectorySize } from "../../utils/rootDirectorySize.js";
 import redisClient from "../../config/redis.js";
+import { rzpInstance } from "./createSubscription.js";
+import { SUBSCRIPTION_PLANS } from "../../config/subscriptionPlans.js";
 
 export const PLAN_INFO = {
-  plan_RuC1EiZlwurf5N: { name: "Standard Plan", tagline: "For Students & Freelancers", billingPeriod: "Monthly", price: 349, storage: "100 GB" },
-  plan_RuC2evjqwSxHOH: { name: "Premium Plan", tagline: "For Professionals & Creators", billingPeriod: "Monthly", price: 999, storage: "200 GB" },
-  plan_RuC3yiXd7cecny: { name: "Standard Plan", tagline: "For Students & Freelancers", billingPeriod: "Yearly", price: 3999, storage: "200 GB" },
-  plan_RuC5FeIwTTfUSh: { name: "Premium Plan", tagline: "For Professionals & Creators", billingPeriod: "Yearly", price: 7999, storage: "300 GB" },
+  plan_Su5pQyZuvix08B: { name: "Standard Plan", tagline: "For Students & Freelancers", billingPeriod: "Monthly", price: 99, storage: "100 GB" },
+  plan_Su5sJ1cVn0sA3b: { name: "Premium Plan", tagline: "For Professionals & Creators", billingPeriod: "Monthly", price: 199, storage: "200 GB" },
+  plan_Su5qr7eEef1lwX: { name: "Standard Plan", tagline: "For Students & Freelancers", billingPeriod: "Yearly", price: 999, storage: "200 GB" },
+  plan_Su5t5DYChiXkwM: { name: "Premium Plan", tagline: "For Professionals & Creators", billingPeriod: "Yearly", price: 1999, storage: "300 GB" },
 };
 
 const formatBytes = (bytes) => {
@@ -22,27 +24,59 @@ const formatBytes = (bytes) => {
 export const getSubscriptionDetailsService = async (userId) => {
   const subscriptions = await Subscription.find({
     userId,
-    status: { $in: ["active", "created", "pending", "past_due"] },
+    status: { $in: ["active", "created", "pending", "past_due", "cancelled", "halted", "expired"] },
   }).sort({ createdAt: -1 });
 
   if (subscriptions.length === 0) {
     return null;
   }
 
-  // Prioritize active plan for details view (e.g. during migration)
-  const subscription = subscriptions.find(s => s.status === "active") || subscriptions[0];
+  const latestSub = subscriptions[0];
+
+  // If the absolute latest record is inactive, tell the FE there's no active subscription
+  if (["cancelled", "halted", "expired"].includes(latestSub.status)) {
+    return null;
+  }
+
+  // Otherwise, use the latest active/pending one
+  let subscription = subscriptions.find(s => s.status === "active") || latestSub;
 
   const user = await User.findById(userId);
   if (!user) {
     console.warn("User not found in getSubscriptionDetailsService for ID:", userId);
     return null;
   }
-  const planInfo = PLAN_INFO[subscription.planId] || {
-    name: "Pro Plan",
-    tagline: "For Students & Freelancers",
-    billingPeriod: "Monthly",
-    price: 299
-  };
+
+  // Sync with Razorpay if status is in a transient state
+  if (["created", "pending", "authenticated"].includes(subscription.status)) {
+    try {
+      const rzpSub = await rzpInstance.subscriptions.fetch(subscription.razorpaySubscriptionId);
+      console.log(`[Sync] Fetched subscription ${subscription.razorpaySubscriptionId} from Razorpay. Status: ${rzpSub.status}`);
+      
+      if (rzpSub.status === "active" || rzpSub.status === "authenticated" || rzpSub.status === "past_due") {
+        subscription.status = rzpSub.status;
+        subscription.currentPeriodStart = rzpSub.current_start ? new Date(rzpSub.current_start * 1000) : null;
+        subscription.currentPeriodEnd = rzpSub.current_end ? new Date(rzpSub.current_end * 1000) : null;
+        subscription.startDate = rzpSub.start_at ? new Date(rzpSub.start_at * 1000) : null;
+        subscription.endDate = rzpSub.end_at ? new Date(rzpSub.end_at * 1000) : null;
+        await subscription.save();
+
+        const planInfo = SUBSCRIPTION_PLANS[rzpSub.plan_id];
+        if (planInfo) {
+          user.maxStorageLimit = planInfo.storageQuotaInBytes;
+          user.maxDevices = planInfo.maxDevices;
+          user.maxFileSize = planInfo.maxFileSize;
+          user.subscriptionId = rzpSub.id;
+          await user.save();
+          console.log(`[Sync] Updated user ${userId} limits for plan ${rzpSub.plan_id}: Storage=${planInfo.storageQuotaInBytes}, Devices=${planInfo.maxDevices}`);
+        }
+      }
+    } catch (err) {
+      console.error(`[Sync] Failed to sync subscription ${subscription.razorpaySubscriptionId}:`, err.message);
+    }
+  }
+
+  const planInfo = PLAN_INFO[subscription.planId] || { name: "Standard Plan", tagline: "For Students & Freelancers", billingPeriod: "Monthly", price: 0 };
 
   const usedInBytes = await getRootDirectorySize(userId);
   const totalInBytes = user.maxStorageLimit;

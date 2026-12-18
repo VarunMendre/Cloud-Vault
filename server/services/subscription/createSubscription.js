@@ -21,11 +21,21 @@ export const createSubscriptionService = async (userId, planId) => {
             error.status = 400;
             throw error;
         }
-        // If it's just 'created', return that ID so they can finish payment
-        return { subscriptionId: existingSubscription.razorpaySubscriptionId };
+        
+        // Only reuse if it's the SAME plan. If user picked a different plan, we need a new subscription!
+        if (existingSubscription.status === "created" && existingSubscription.planId === planId) {
+            return { 
+                subscriptionId: existingSubscription.razorpaySubscriptionId,
+                razorpayKeyId: process.env.RAZORPAY_KEY_ID
+            };
+        }
+        
+        // If it was 'created' but for a DIFFERENT plan, we'll let it create a new one below.
+        // We should ideally mark the old 'created' one as cancelled/invalid, but for now 
+        // just allowing a new one is safer for the user to proceed.
     }
 
-    const isYearly = ["plan_RuC3yiXd7cecny", "plan_RuC5FeIwTTfUSh"].includes(planId);
+    const isYearly = ["plan_Su5qr7eEef1lwX", "plan_Su5t5DYChiXkwM"].includes(planId);
 
     const session = await Subscription.startSession();
     session.startTransaction();
@@ -49,7 +59,10 @@ export const createSubscriptionService = async (userId, planId) => {
             await session.commitTransaction();
             session.endSession();
 
-            return { subscriptionId: newSubscription.id };
+            return { 
+                subscriptionId: newSubscription.id,
+                razorpayKeyId: process.env.RAZORPAY_KEY_ID
+            };
 
         } catch (dbError) {
              // If DB write fails, cancel the external subscription to prevent billing ghost accounts

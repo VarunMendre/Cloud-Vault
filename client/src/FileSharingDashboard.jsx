@@ -2,7 +2,14 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import DirectoryHeader from "./components/DirectoryHeader";
 import { useAuth } from "./context/AuthContext";
-import { FaShare, FaUsers, FaFileAlt, FaArrowRight } from "react-icons/fa";
+import { 
+  Share2, 
+  Users, 
+  FileText, 
+  ChevronRight,
+  ShieldCheck,
+  PlusCircle
+} from "lucide-react";
 
 const BASE_URL = import.meta.env.VITE_BASE_URL;
 
@@ -34,22 +41,26 @@ function FileSharingDashboard() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[#F0F2F5] font-sans text-[#1A202C]">
       <DirectoryHeader
         directoryName="File Sharing"
         path={[]}
-        userName={user?.name || "Guest User"}
-        userEmail={user?.email || "guest@example.com"}
+        userName={user?.name || "User"}
+        userEmail={user?.email || ""}
         userPicture={user?.picture}
         userRole={user?.role || "User"}
       />
 
-      <div className="max-w-7xl mx-auto px-6 pt-24 pb-8">
+      <div className="max-w-[1100px] mx-auto px-6 pt-24 pb-12">
         {/* Page Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2" style={{ color: '#2C3E50' }}>File Sharing Dashboard</h1>
-          <p style={{ color: '#2C3E50' }}>Manage your shared files and collaborations seamlessly</p>
-          <p className="text-xs mt-1" style={{ color: '#A3C5D9' }}>Last updated: {new Date().toLocaleString()}</p>
+          <div className="flex items-center gap-3 mb-2">
+             <div className="w-12 h-12 bg-[#D1FAF5] rounded-[12px] flex items-center justify-center border border-[#A8D8D8]">
+                <Share2 className="w-6 h-6 text-[#2D8B8B]" />
+             </div>
+             <h1 className="text-[28px] font-bold text-[#1A202C]">Sharing Dashboard</h1>
+          </div>
+          <p className="text-[15px] text-[#718096]">Monitor activity and manage collaboration across your workspace.</p>
         </div>
 
         {/* Stats Cards */}
@@ -57,87 +68,87 @@ function FileSharingDashboard() {
           {/* Shared With Me */}
           <div
             onClick={() => navigate("/share/shared-with-me")}
-            className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer group"
+            className="bg-white rounded-[16px] border border-[#E2E8F0] shadow-sm p-6 cursor-pointer hover:border-[#2D8B8B] hover:shadow-md transition-all group"
           >
-            <div className="flex items-center justify-between mb-4">
-              <div className="w-12 h-12 rounded-xl flex items-center justify-center transition-colors" style={{ backgroundColor: '#E6FAF5' }}
-                onMouseEnter={(e) => e.target.style.backgroundColor = '#A7DDE9'}
-                onMouseLeave={(e) => e.target.style.backgroundColor = '#E6FAF5'}>
-                <FaShare className="w-6 h-6" style={{ color: '#66B2D6' }} />
+            <div className="flex items-start justify-between mb-4">
+              <div className="w-12 h-12 rounded-[12px] bg-[#F7FFFE] border border-[#A8D8D8] flex items-center justify-center">
+                <Share2 className="w-6 h-6 text-[#2D8B8B]" />
               </div>
-              <span className="text-3xl font-bold text-gray-900">{stats.sharedWithMeCount}</span>
+              <span className="text-[32px] font-bold text-[#1A202C] leading-none">{stats.sharedWithMeCount}</span>
             </div>
-            <h3 className="text-sm font-semibold text-gray-900 mb-1">Shared With Me</h3>
-            <p className="text-xs text-gray-500 mb-3">Files others have shared</p>
-            <button className="text-xs font-medium flex items-center gap-1 group-hover:gap-2 transition-all" style={{ color: '#66B2D6' }}>
-              View All Files
-              <FaArrowRight className="w-3 h-3" />
-            </button>
+            <h3 className="text-[16px] font-bold text-[#1A202C] mb-1">Shared with Me</h3>
+            <p className="text-[14px] text-[#718096] mb-5">Assets others have shared with you</p>
+            <div className="flex items-center gap-1 text-[13px] font-bold text-[#2D8B8B] group-hover:gap-2 transition-all">
+              View Collection <ChevronRight className="w-4 h-4" />
+            </div>
           </div>
 
           {/* Shared By Me */}
           <div
             onClick={() => navigate("/share/shared-by-me")}
-            className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer group"
+            className="bg-white rounded-[16px] border border-[#E2E8F0] shadow-sm p-6 cursor-pointer hover:border-[#22C55E] hover:shadow-md transition-all group"
           >
-            <div className="flex items-center justify-between mb-4">
-              <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center group-hover:bg-green-200 transition-colors">
-                <FaFileAlt className="w-6 h-6 text-green-600" />
+            <div className="flex items-start justify-between mb-4">
+              <div className="w-12 h-12 rounded-[12px] bg-[#F0FDF4] border border-[#BBF7D0] flex items-center justify-center">
+                <FileText className="w-6 h-6 text-[#22C55E]" />
               </div>
-              <span className="text-3xl font-bold text-gray-900">{stats.sharedByMeCount}</span>
+              <span className="text-[32px] font-bold text-[#1A202C] leading-none">{stats.sharedByMeCount}</span>
             </div>
-            <h3 className="text-sm font-semibold text-gray-900 mb-1">Shared By Me</h3>
-            <p className="text-xs text-gray-500 mb-3">Files you've shared</p>
-            <button className="text-xs text-green-600 font-medium flex items-center gap-1 group-hover:gap-2 transition-all">
-              Manage Files
-              <FaArrowRight className="w-3 h-3" />
-            </button>
+            <h3 className="text-[16px] font-bold text-[#1A202C] mb-1">Shared by Me</h3>
+            <p className="text-[14px] text-[#718096] mb-5">Files you have shared</p>
+            <div className="flex items-center gap-1 text-[13px] font-bold text-[#22C55E] group-hover:gap-2 transition-all">
+              Manage Files <ChevronRight className="w-4 h-4" />
+            </div>
           </div>
 
           {/* Collaborators */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-all">
-            <div className="flex items-center justify-between mb-4">
-              <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
-                <FaUsers className="w-6 h-6 text-purple-600" />
+          <div className="bg-white rounded-[16px] border border-[#E2E8F0] shadow-sm p-6">
+            <div className="flex items-start justify-between mb-4">
+              <div className="w-12 h-12 rounded-[12px] bg-[#F0F2F5] border border-[#E2E8F0] flex items-center justify-center">
+                <Users className="w-6 h-6 text-[#4A5568]" />
               </div>
-              <span className="text-3xl font-bold text-gray-900">{stats.collaboratorsCount}</span>
+              <span className="text-[32px] font-bold text-[#1A202C] leading-none">{stats.collaboratorsCount}</span>
             </div>
-            <h3 className="text-sm font-semibold text-gray-900 mb-1">Collaborators</h3>
-            <p className="text-xs text-gray-500 mb-3">People you work with</p>
-            <div className="text-xs text-gray-400">Active users</div>
+            <h3 className="text-[16px] font-bold text-[#1A202C] mb-1">Collaborators</h3>
+            <p className="text-[14px] text-[#718096] mb-5">Unique users in your shared network</p>
+            <div className="flex items-center gap-2 text-[12px] font-bold text-[#718096] uppercase tracking-wider">
+               Active Network
+            </div>
           </div>
         </div>
 
         {/* Quick Actions */}
-        <div className="mt-8 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl p-6 border border-blue-100">
-          <h2 className="text-lg font-bold text-gray-900 mb-4">Quick Actions</h2>
-          <p className="text-sm text-gray-600 mb-4">Common tasks to manage your files</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <button
-              onClick={() => navigate("/")}
-              className="flex items-center gap-3 p-4 bg-white rounded-lg hover:shadow-md transition-all text-left"
-            >
-              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                <FaFileAlt className="w-5 h-5 text-blue-600" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-gray-900">Upload & Share Files</h3>
-                <p className="text-xs text-gray-500">Add new files to share</p>
-              </div>
-            </button>
-            <button
-              onClick={() => navigate("/share/shared-by-me")}
-              className="flex items-center gap-3 p-4 bg-white rounded-lg hover:shadow-md transition-all text-left"
-            >
-              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                <FaUsers className="w-5 h-5 text-green-600" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-gray-900">Manage Permissions</h3>
-                <p className="text-xs text-gray-500">Control who can access your files</p>
-              </div>
-            </button>
-          </div>
+        <div className="bg-white rounded-[16px] border border-[#E2E8F0] shadow-sm p-8">
+           <h2 className="text-[20px] font-bold text-[#1A202C] mb-2">Quick Actions</h2>
+           <p className="text-[14px] text-[#718096] mb-6">Quickly share files and manage access.</p>
+           
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <button
+                onClick={() => navigate("/")}
+                className="flex items-center gap-4 p-5 border border-[#E2E8F0] rounded-[12px] hover:bg-[#F0F2F5] transition-colors text-left"
+              >
+                <div className="w-12 h-12 bg-[#F7FFFE] rounded-[10px] flex items-center justify-center border border-[#A8D8D8]">
+                  <PlusCircle className="w-6 h-6 text-[#2D8B8B]" />
+                </div>
+                <div>
+                  <h3 className="text-[15px] font-bold text-[#1A202C] mb-0.5">Share a File</h3>
+                  <p className="text-[13px] text-[#718096]">Share files from your dashboard</p>
+                </div>
+              </button>
+
+              <button
+                onClick={() => navigate("/share/shared-by-me")}
+                className="flex items-center gap-4 p-5 border border-[#E2E8F0] rounded-[12px] hover:bg-[#F0F2F5] transition-colors text-left"
+              >
+                <div className="w-12 h-12 bg-[#F0FDF4] rounded-[10px] flex items-center justify-center border border-[#BBF7D0]">
+                  <ShieldCheck className="w-6 h-6 text-[#22C55E]" />
+                </div>
+                <div>
+                  <h3 className="text-[15px] font-bold text-[#1A202C] mb-0.5">Review Permissions</h3>
+                  <p className="text-[13px] text-[#718096]">Review and manage shared files</p>
+                </div>
+              </button>
+           </div>
         </div>
       </div>
     </div>

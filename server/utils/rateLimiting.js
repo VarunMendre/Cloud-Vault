@@ -1,4 +1,6 @@
 import { rateLimit } from "express-rate-limit";
+import { RedisStore } from "rate-limit-redis";
+import redisClient, { connectRedis } from "../config/redis.js";
 
 const _1Hour = 60 * 60 * 1000;
 const _15Minute = 15 * 60 * 1000;
@@ -20,6 +22,23 @@ const createRateLimiter = ({
     standardHeaders: "draft-8",
     legacyHeaders,
     message,
+    store: new RedisStore({
+      sendCommand: async (...args) => {
+        if (!redisClient.isOpen) {
+          // Try to connect if we aren't already
+          await connectRedis().catch(e => console.error("Async Redis connect failed", e.message));
+        }
+        
+        if (!redisClient.isOpen) {
+          console.warn("Redis not open, skipping rate limit command");
+          return null; // Return null so rate-limit-redis doesn't crash
+        }
+        
+        const commandArgs = Array.isArray(args[0]) ? args[0] : args;
+        return redisClient.sendCommand(commandArgs);
+      },
+      prefix: "rl:",
+    }),
   });
 };
 

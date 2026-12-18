@@ -7,12 +7,10 @@ export const objectIdSchema = z
     message: "Invalid ObjectId",
   });
 
-export const stringSchema = z.string({
-  name: z.string().min(5, "Should contain at least 5 characters").max(100),
-});
+export const stringSchema = z.string().min(1, "Field cannot be empty");
 
 export const filenameSchema = z
   .string()
   .min(1, "Filename cannot be empty")
   .max(255, "Filename is too long")
-  .regex(/^[a-zA-Z0-9._\- ]+$/, "Invalid characters in filename");
+  .regex(/^[a-zA-Z0-9._\-\s()\[\]{}@#$%^&+=~`!',;]+$/, "Invalid characters in filename");

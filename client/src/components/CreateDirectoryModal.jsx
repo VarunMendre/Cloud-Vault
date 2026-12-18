@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import { FolderPlus } from "lucide-react";
+import PropTypes from "prop-types";
+import "./DriveActionModals.css";
 
 function CreateDirectoryModal({
   newDirname,
@@ -8,6 +10,8 @@ function CreateDirectoryModal({
   onCreateDirectory,
 }) {
   const inputRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (inputRef.current) {
@@ -17,7 +21,7 @@ function CreateDirectoryModal({
 
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
-        onClose();
+        onCloseRef.current();
       }
     };
     document.addEventListener("keydown", handleKeyDown);
@@ -28,80 +32,74 @@ function CreateDirectoryModal({
   }, []);
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center z-50 p-4 animate-fadeIn modal-backdrop">
-      <div className="bg-white rounded-2xl shadow-strong max-w-md w-full animate-scaleIn">
-        {/* Header */}
-        <div className="px-6 py-5 border-b" style={{ borderColor: '#D1D5DB' }}>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: '#E6FAF5' }}>
-              <FolderPlus className="w-6 h-6" style={{ color: '#66B2D6'}} />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold" style={{ color: '#2C3E50' }}>Create New Folder</h3>
-              <p className="text-sm mt-0.5" style={{ color: '#A3C5D9' }}>Enter a name for your new folder</p>
-            </div>
+    <div
+      className="cv-rename-overlay"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        className="cv-rename-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cv-create-folder-title"
+      >
+        <header className="cv-rename-header">
+          <span className="cv-rename-header-icon" aria-hidden="true">
+            <FolderPlus size={21} />
+          </span>
+          <div>
+            <p className="cv-rename-eyebrow">File organization</p>
+            <h2 id="cv-create-folder-title">Create a folder</h2>
+            <p>Give this folder a name that’s easy to recognize.</p>
           </div>
-        </div>
+        </header>
 
-        {/* Content */}
         <form onSubmit={onCreateDirectory}>
-          <div className="px-6 py-5">
-            {/* Input Field */}
-            <div className="mb-5">
-              <label className="block text-sm font-semibold mb-2" style={{ color: '#2C3E50' }}>
+          <div className="cv-rename-content">
+            <div className="cv-rename-field">
+              <label htmlFor="cv-create-folder-name">
                 Folder Name
               </label>
               <input
                 ref={inputRef}
+                id="cv-create-folder-name"
                 type="text"
                 value={newDirname}
                 onChange={(e) => setNewDirname(e.target.value)}
-                className="w-full px-4 py-3 bg-white border-2 rounded-lg transition-all focus:outline-none"
-                style={{ borderColor: '#D1DCE5', color: '#2C3E50' }}
-                onFocus={(e) => e.target.style.borderColor = '#66B2D6'}
-                onBlur={(e) => e.target.style.borderColor = '#D1DCE5'}
-                placeholder="Enter folder name"
+                required
+                placeholder="e.g. Work Documents"
               />
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex gap-3">
+            <div className="cv-rename-actions">
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 px-4 py-3 text-sm font-semibold rounded-lg transition-all duration-200 border-2"
-                style={{
-                  color: '#2C3E50',
-                  backgroundColor: '#FFFFFF',
-                  borderColor: '#D1DCE5'
-                }}
-                onMouseEnter={(e) => {
-                  e.target.style.backgroundColor = '#fafdff';
-                  e.target.style.borderColor = '#A7DDE9';
-                }}
-                onMouseLeave={(e) => {
-                  e.target.style.backgroundColor = '#FFFFFF';
-                  e.target.style.borderColor = '#D1DCE5';
-                }}
+                className="cv-rename-cancel"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={!newDirname.trim()}
-                className="flex-1 px-4 py-3 text-sm font-semibold text-white rounded-lg transition-all duration-200 hover:shadow-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                style={{ backgroundColor: '#66B2D6' }}
-                onMouseEnter={(e) => !e.target.disabled && (e.target.style.backgroundColor = '#5aa0c0')}
-                onMouseLeave={(e) => e.target.style.backgroundColor = '#66B2D6'}
+                className="cv-rename-submit"
               >
-                Create Folder
+                Create folder
               </button>
             </div>
           </div>
         </form>
-      </div>
+      </section>
     </div>
   );
 }
+
+CreateDirectoryModal.propTypes = {
+  newDirname: PropTypes.string.isRequired,
+  setNewDirname: PropTypes.func.isRequired,
+  onClose: PropTypes.func.isRequired,
+  onCreateDirectory: PropTypes.func.isRequired,
+};
 
 export default CreateDirectoryModal;

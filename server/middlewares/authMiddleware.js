@@ -1,13 +1,14 @@
 import redisClient from "../config/redis.js";
 import Subscription from "../models/subscriptionModel.js";
 import User from "../models/userModel.js";
+import asyncHandler from "../utils/asyncHandler.js";
 
-export default async function checkAuth(req, res, next) {
+const checkAuth = asyncHandler(async (req, res, next) => {
   const { sid } = req.signedCookies;
 
   if (!sid) {
     res.clearCookie("sid");
-    return res.status(401).json({ error: "1 Not logged in!" });
+    return res.status(401).json({ error: "Not logged in!" });
   }
 
   const session = await redisClient.json.get(`session:${sid}`);
@@ -19,7 +20,7 @@ export default async function checkAuth(req, res, next) {
     if (isEvicted) {
       return res.status(401).json({ error: "Logged out due to login on another device" });
     }
-    return res.status(401).json({ error: "2 Not logged in!" });
+    return res.status(401).json({ error: "Not logged in!" });
   }
   
   const user = await User.findById(session.userId);
@@ -27,8 +28,6 @@ export default async function checkAuth(req, res, next) {
     res.clearCookie("sid");
     return res.status(401).json({ error: "User not found!" });
   }
-
-  // Fetch Subscription Status
 
   let subscriptionStatus = "free";
 
@@ -46,12 +45,13 @@ export default async function checkAuth(req, res, next) {
     role: user.role,
     isDeleted: user.isDeleted,
     rootDirId: user.rootDirId,
-    password: user.password,
     subscriptionStatus: subscriptionStatus,
   };
 
   next();
-}
+});
+
+export default checkAuth;
 
 export const checkNotRegularUser = (req, res, next) => {
   if (req.user.role !== "User") return next();

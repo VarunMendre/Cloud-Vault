@@ -1,49 +1,89 @@
 import { useEffect, useState } from "react";
-import { FaGoogleDrive } from "react-icons/fa";
+
 import axios from "axios";
 import { Alert, AlertDescription } from "./lightswind/alert";
 
-// Ideally these should be in a config file or env variables
-// But for now we use process.env as per React standard
-const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || process.env.REACT_APP_GOOGLE_CLIENT_ID;
-const API_KEY = import.meta.env.VITE_GOOGLE_API_KEY || process.env.REACT_APP_GOOGLE_API_KEY;
-const SCOPE = "https://www.googleapis.com/auth/drive.readonly";
+const CLIENT_ID = import.meta.env.VITE_GOOGLE_DRIVE_CLIENT_ID;
+const API_KEY = import.meta.env.VITE_GOOGLE_DRIVE_API_KEY;
+const SCOPE = "https://www.googleapis.com/auth/drive.file";
 
 export default function ImportFromDrive({ onFilesSelected, className, disabled }) {
   const [pickerApiLoaded, setPickerApiLoaded] = useState(false);
   const [gisLoaded, setGisLoaded] = useState(false);
+  
+  // Debugging: Log the Client ID being used (should start with 558...)
+  useEffect(() => {
+    console.log("ImportFromDrive: Using Client ID:", CLIENT_ID);
+  }, []);
   const [tokenClient, setTokenClient] = useState(null);
   const [error, setError] = useState(null);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
 
   useEffect(() => {
+    let gapiScript;
+    let gisPoll;
+
     const loadGapi = () => {
-      const script = document.createElement("script");
-      script.src = "https://apis.google.com/js/api.js";
-      script.onload = () => {
+      if (window.gapi) {
         window.gapi.load("picker", () => {
+          console.log("Picker API loaded from window.gapi");
+          setPickerApiLoaded(true);
+        });
+        return;
+      }
+
+      gapiScript = document.createElement("script");
+      gapiScript.src = "https://apis.google.com/js/api.js";
+      gapiScript.async = true;
+      gapiScript.defer = true;
+      gapiScript.onload = () => {
+        window.gapi.load("picker", () => {
+          console.log("Picker API loaded successfully");
           setPickerApiLoaded(true);
         });
       };
-      document.body.appendChild(script);
+      gapiScript.onerror = () => {
+        console.error("Failed to load GAPI script");
+        setError("Failed to load Google Picker library. Please check your internet connection.");
+      };
+      document.body.appendChild(gapiScript);
     };
 
     const loadGis = () => {
-      const script = document.createElement("script");
-      script.src = "https://accounts.google.com/gsi/client";
-      script.onload = () => {
+      if (window.google?.accounts?.oauth2) {
         setGisLoaded(true);
-      };
-      document.body.appendChild(script);
+        return;
+      }
+
+      gisPoll = window.setInterval(() => {
+        if (window.google?.accounts?.oauth2) {
+          window.clearInterval(gisPoll);
+          setGisLoaded(true);
+        }
+      }, 100);
+
+      window.setTimeout(() => {
+        if (!window.google?.accounts?.oauth2) {
+          window.clearInterval(gisPoll);
+          setError("Failed to load Google Authentication library.");
+        }
+      }, 10000);
+    };
+
+    const loadGisImmediatelyIfReady = () => {
+      if (window.google?.accounts?.oauth2) {
+        setGisLoaded(true);
+      }
     };
 
     loadGapi();
+    loadGisImmediatelyIfReady();
     loadGis();
 
     return () => {
-      // Cleanup scripts if needed, though usually not necessary for single page apps
-      // avoiding strict mode double load issues by checking if scripts exist could be better
-      // but for now simple append is fine as per previous implementation style
+      if (gisPoll) {
+        window.clearInterval(gisPoll);
+      }
     };
   }, []);
 
@@ -70,6 +110,22 @@ export default function ImportFromDrive({ onFilesSelected, className, disabled }
             
             if (tokenResponse && tokenResponse.access_token) {
               console.log("Access Token received:", tokenResponse.access_token.substring(0, 10) + "...");
+              
+              // VERIFICATION: Test the token against Drive API directly from frontend
+              fetch("https://www.googleapis.com/drive/v3/files?pageSize=1", {
+                headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
+              })
+                .then(async (res) => {
+                  console.log("Frontend Drive API Test Status:", res.status);
+                  if (res.ok) {
+                    console.log("✅ Token is VALID for Drive API (Project B).");
+                  } else {
+                    const err = await res.json();
+                    console.error("❌ Token REJECTED by Drive API:", err);
+                  }
+                })
+                .catch((err) => console.error("Frontend verification failed:", err));
+
               setError(null);
               createPicker(tokenResponse.access_token);
             } else {
@@ -117,30 +173,54 @@ export default function ImportFromDrive({ onFilesSelected, className, disabled }
   };
 
   const createPicker = (token) => {
-    if (pickerApiLoaded && token) {
-      try {
-        console.log("Creating Google Picker...");
-        const view = new window.google.picker.DocsView(window.google.picker.ViewId.DOCS)
-          .setIncludeFolders(true)
-          .setSelectFolderEnabled(false);
+    // If picker API is not loaded, try to load it one last time before failing
+    if (!pickerApiLoaded && window.gapi) {
+      console.log("Picker not loaded yet, attempting late load...");
+      window.gapi.load("picker", {
+        callback: () => {
+          setPickerApiLoaded(true);
+          createPickerInstance(token);
+        },
+        onerror: () => {
+          setError("Google Picker failed to load. Please try again.");
+        },
+        timeout: 5000,
+        ontimeout: () => {
+          setError("Google Picker load timed out. Please check your connection.");
+        }
+      });
+      return;
+    }
 
-        const picker = new window.google.picker.PickerBuilder()
-          .addView(view)
-          .setOAuthToken(token)
-          .setDeveloperKey(API_KEY)
-          .setOrigin(window.location.protocol + "//" + window.location.host)
-          .setCallback((data) => pickerCallback(data, token))
-          .build();
-        
-        console.log("Google Picker created successfully");
-        picker.setVisible(true);
-      } catch (error) {
-        console.error("Failed to create picker:", error);
-        setError("Failed to open file picker. Please check your API key configuration.");
-      }
+    if (pickerApiLoaded && token) {
+      createPickerInstance(token);
     } else {
       console.error("Picker API not loaded or token missing", { pickerApiLoaded, hasToken: !!token });
-      setError("Google Picker is not ready. Please refresh the page and try again.");
+      setError("Google Picker is not ready. Please wait a few seconds and try again.");
+    }
+  };
+
+  const createPickerInstance = (token) => {
+    try {
+      console.log("Creating Google Picker...");
+      const view = new window.google.picker.DocsView(window.google.picker.ViewId.DOCS)
+        .setIncludeFolders(true)
+        .setSelectFolderEnabled(false);
+
+      const picker = new window.google.picker.PickerBuilder()
+        .addView(view)
+        .enableFeature(window.google.picker.Feature.MULTISELECT_ENABLED)
+        .setOAuthToken(token)
+        .setDeveloperKey(API_KEY)
+        .setOrigin(window.location.protocol + "//" + window.location.host)
+        .setCallback((data) => pickerCallback(data, token))
+        .build();
+      
+      console.log("Google Picker created successfully");
+      picker.setVisible(true);
+    } catch (error) {
+      console.error("Failed to create picker:", error);
+      setError("Failed to open file picker. Please check your API key configuration.");
     }
   };
 
@@ -148,11 +228,13 @@ export default function ImportFromDrive({ onFilesSelected, className, disabled }
     console.log("Picker callback:", data.action);
     
     if (data.action === window.google.picker.Action.PICKED) {
-      const file = data.docs[0];
-      console.log("File selected:", file.name);
+      console.log(`Selected ${data.docs.length} files`);
       setError(null);
       if (onFilesSelected) {
-        onFilesSelected(file, token);
+        // Handle multiple files sequentially or as needed by the parent
+        for (const file of data.docs) {
+          onFilesSelected(file, token);
+        }
       }
     } else if (data.action === window.google.picker.Action.CANCEL) {
       console.log("User cancelled file selection");
@@ -163,22 +245,44 @@ export default function ImportFromDrive({ onFilesSelected, className, disabled }
     <div className="relative">
       <button
         onClick={handleAuth}
-        disabled={disabled || isAuthenticating || !gisLoaded || !pickerApiLoaded}
-        className={className || "flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"}
+        disabled={isAuthenticating || disabled}
+        className={
+          className ||
+          "group inline-flex items-center justify-center gap-2 " +
+          "h-[42px] px-5 " +
+          "text-[14px] leading-none font-medium text-[#3c4043] font-roboto " +
+          "bg-white border border-[#dadce0] rounded-lg " +
+          "shadow-[0_1px_2px_rgba(0,0,0,0.08)] " +
+          "hover:bg-[#f8f9fa] hover:shadow-[0_2px_6px_rgba(0,0,0,0.12)] " +
+          "active:scale-[0.99] " +
+          "focus:outline-none focus:ring-2 focus:ring-[#1a73e8]/30 " +
+          "transition-all duration-150 ease-in-out " +
+          "disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none"
+        }
+        aria-label="Import files from Google Drive"
       >
         {isAuthenticating ? (
           <>
-            <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-            Authenticating...
+            <div className="w-5 h-5 border-2 border-[#1a73e8] border-t-transparent rounded-full animate-spin" />
+            <span className="relative -top-[1px]">Connecting...</span>
           </>
         ) : (
           <>
-            <FaGoogleDrive className="w-4 h-4 text-blue-500" />
-            Import from Drive
+            <img
+              src="https://upload.wikimedia.org/wikipedia/commons/1/12/Google_Drive_icon_%282020%29.svg"
+              alt="Google Drive"
+              className="w-[18px] h-[18px] flex-shrink-0"
+            />
+
+
+            <span className="relative -top-[1px]">
+              Import from Drive
+            </span>
           </>
         )}
       </button>
-      
+
+
 
       {error && (
         <div className="fixed top-24 right-6 z-[100] max-w-sm w-full md:w-[380px]">

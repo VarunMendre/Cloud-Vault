@@ -2,7 +2,16 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import DirectoryHeader from "./components/DirectoryHeader";
-import { FaArrowLeft, FaFileAlt, FaSearch, FaUsers } from "react-icons/fa";
+import { 
+  ArrowLeft, 
+  FileText, 
+  Search, 
+  Users, 
+  LayoutGrid, 
+  Settings2,
+  ChevronDown,
+  ChevronRight
+} from "lucide-react";
 
 const BASE_URL = import.meta.env.VITE_BASE_URL;
 
@@ -36,7 +45,7 @@ function SharedByMePage() {
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString();
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
   const filteredFiles = sharedFiles.filter((file) => {
@@ -46,188 +55,157 @@ function SharedByMePage() {
   });
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[#F0F2F5] font-sans text-[#1A202C]">
       <DirectoryHeader
         directoryName="Shared By Me"
         path={[]}
-        userName={user?.name || "Guest User"}
-        userEmail={user?.email || "guest@example.com"}
+        userName={user?.name || "User"}
+        userEmail={user?.email || ""}
         userPicture={user?.picture}
         userRole={user?.role || "User"}
       />
 
-      <div className="max-w-7xl mx-auto px-6 pt-24 pb-8">
-        {/* Header */}
-        <div className="mb-6">
-          <button
-            onClick={() => navigate("/share")}
-            className="flex items-center gap-2 mb-4 text-sm font-medium transition-colors"
-            style={{ color: '#66B2D6' }}
-            onMouseEnter={(e) => e.target.style.color = '#5aa0c0'}
-            onMouseLeave={(e) => e.target.style.color = '#66B2D6'}
-          >
-            <FaArrowLeft className="w-4 h-4" />
-            Back to Dashboard
-          </button>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-              <FaFileAlt className="w-5 h-5 text-green-600" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold" style={{ color: '#2C3E50' }}>Files Shared by Me</h1>
-              <p className="text-sm" style={{ color: '#A3C5D9' }}>Manage files you've shared with others</p>
+      <div className="max-w-[1100px] mx-auto px-6 pt-24 pb-16">
+        {/* Header Section */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+          <div>
+            <button
+              onClick={() => navigate("/share")}
+              className="flex items-center gap-1.5 mb-4 text-[13px] font-semibold text-[#718096] hover:text-[#1A202C] transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" /> Back to Sharing
+            </button>
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-white rounded-[12px] border border-[#E2E8F0] shadow-sm flex items-center justify-center">
+                <Users className="w-6 h-6 text-[#22C55E]" />
+              </div>
+              <div>
+                <h1 className="text-[28px] font-bold text-[#1A202C] leading-tight">Shared by Me</h1>
+                <p className="text-[14px] text-[#718096]">Manage files you have shared</p>
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-sm mt-2" style={{ color: '#A3C5D9' }}>
-            <span className="font-medium" style={{ color: '#66B2D6' }}>{filteredFiles.length} files</span>
-            <span>•</span>
-            <span>Last updated: {new Date().toLocaleDateString()}</span>
+          <div className="flex items-center gap-2 px-4 py-2 bg-white border border-[#E2E8F0] rounded-[10px] shadow-sm text-[13px] font-bold text-[#1A202C]">
+            <span className="text-[#22C55E] bg-[#F0FDF4] px-2 py-0.5 rounded-md border border-[#BBF7D0]">{filteredFiles.length}</span> active shares
           </div>
         </div>
 
-        {/* Search and Filter */}
-        <div className="bg-white rounded-xl p-4 shadow-sm border mb-6" style={{ borderColor: '#D1DCE5' }}>
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
-              <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" style={{ color: '#A3C5D9' }} />
-              <input
-                type="text"
-                placeholder="Search files or people..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 rounded-lg transition-all text-sm focus:outline-none"
-                style={{ 
-                  backgroundColor: '#fafdff', 
-                  borderColor: '#D1DCE5',
-                  color: '#2C3E50'
-                }}
-                onFocus={(e) => e.target.style.borderColor = '#66B2D6'}
-                onBlur={(e) => e.target.style.borderColor = '#D1DCE5'}
-              />
-            </div>
-            <select
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
-              className="px-4 py-2 rounded-lg transition-all text-sm focus:outline-none"
-              style={{
-                backgroundColor: '#fafdff',
-                borderColor: '#D1DCE5',
-                color: '#2C3E50'
-              }}
-              onFocus={(e) => e.target.style.borderColor = '#66B2D6'}
-              onBlur={(e) => e.target.style.borderColor = '#D1DCE5'}
-            >
-              <option value="all">All Files (0)</option>
+        {/* Search and Filters */}
+        <div className="bg-white rounded-[16px] p-4 border border-[#E2E8F0] shadow-sm mb-6 flex flex-col md:flex-row gap-4 items-center">
+          <div className="flex-1 w-full relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#718096]" />
+            <input
+              type="text"
+              placeholder="Search shared items..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-11 pr-4 py-2.5 bg-[#F0F2F5] border border-transparent rounded-[10px] text-[14px] text-[#1A202C] focus:outline-none focus:border-[#22C55E] focus:bg-white transition-all placeholder:text-[#718096]"
+            />
+          </div>
+          <div className="relative w-full md:w-56">
+             <select
+               value={filterType}
+               onChange={(e) => setFilterType(e.target.value)}
+               className="w-full pl-4 pr-10 py-2.5 bg-[#F0F2F5] border border-transparent rounded-[10px] text-[14px] text-[#1A202C] focus:outline-none focus:border-[#22C55E] focus:bg-white transition-all cursor-pointer appearance-none shrink-0 font-semibold"
+             >
+              <option value="all">All Items</option>
               <option value="document">Documents</option>
               <option value="image">Images</option>
-              <option value="video">Videos</option>
-            </select>
+              <option value="directory">Folders</option>
+             </select>
+             <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#718096] pointer-events-none" />
           </div>
         </div>
 
-        {/* Files List */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        {/* Main Content Area */}
+        <div className="bg-white rounded-[16px] shadow-sm border border-[#E2E8F0] overflow-hidden">
           {loading ? (
-            <div className="flex items-center justify-center py-16">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
-              <span className="ml-3 text-gray-700">Loading...</span>
+            <div className="flex flex-col items-center justify-center py-24 gap-4">
+              <div className="w-8 h-8 border-4 border-[#F0F2F5] border-t-[#22C55E] rounded-full animate-spin"></div>
+              <p className="text-[14px] font-semibold text-[#718096]">Loading shared files...</p>
             </div>
           ) : filteredFiles.length === 0 ? (
-            <div className="text-center py-16 px-6">
-              <div className="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                <FaUsers className="w-10 h-10 text-green-300" />
+            <div className="text-center py-24 px-6">
+              <div className="w-16 h-16 bg-[#F0F2F5] rounded-full flex items-center justify-center mx-auto mb-4">
+                <LayoutGrid className="w-8 h-8 text-[#A0AEC0]" />
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">No files shared yet</h3>
-              <p className="text-sm text-gray-500 max-w-md mx-auto mb-4">
-                Start sharing files with your team to collaborate effectively.
+              <h3 className="text-[18px] font-bold text-[#1A202C] mb-2">No active shares</h3>
+              <p className="text-[14px] text-[#718096] max-w-sm mx-auto mb-6">
+                You haven't shared any files or folders yet. Start collaborating by sharing your work.
               </p>
               <button
                 onClick={() => navigate("/")}
-                className="px-4 py-2 text-white rounded-lg transition-colors text-sm font-medium"
-                style={{ backgroundColor: '#66B2D6' }}
-                onMouseEnter={(e) => e.target.style.backgroundColor = '#5aa0c0'}
-                onMouseLeave={(e) => e.target.style.backgroundColor = '#66B2D6'}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#22C55E] text-white rounded-[10px] text-[14px] font-semibold hover:bg-green-600 transition-colors"
               >
                 Go to My Drive
+                <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b border-gray-200">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      File Name
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Shared With
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Shared Date
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Permission
-                    </th>
-                    <th className="px-6 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Actions
-                    </th>
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="bg-[#F0F2F5] border-b border-[#E2E8F0]">
+                    <th className="px-6 py-3 text-[12px] font-bold text-[#718096] uppercase tracking-wider">Shared Item</th>
+                    <th className="px-6 py-3 text-[12px] font-bold text-[#718096] uppercase tracking-wider">Recipients</th>
+                    <th className="px-6 py-3 text-[12px] font-bold text-[#718096] uppercase tracking-wider">Shared On</th>
+                    <th className="px-6 py-3 text-[12px] font-bold text-[#718096] uppercase tracking-wider">Access</th>
+                    <th className="px-6 py-3 text-[12px] font-bold text-[#718096] uppercase tracking-wider text-right">Manage</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {filteredFiles.map((file) => (
-                    <tr key={file.fileId} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6 py-4">
+                    <tr key={file.fileId} className="hover:bg-[#F0FDF4] transition-colors group">
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                            <FaFileAlt className="w-4 h-4 text-green-600" />
+                          <div className="w-10 h-10 bg-white border border-[#E2E8F0] rounded-[8px] flex items-center justify-center shadow-sm text-[#22C55E]">
+                            <FileText className="w-5 h-5" />
                           </div>
-                          <span className="text-sm font-medium text-gray-900 truncate">
+                          <span className="text-[15px] font-semibold text-[#1A202C] truncate max-w-[200px]" title={file.fileName}>
                             {file.fileName}
                           </span>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <div className="flex -space-x-2">
-                            {file.sharedWith.slice(0, 3).map((user, idx) => (
+                            {file.sharedWith.slice(0, 3).map((u, idx) => (
                               <div
                                 key={idx}
-                                className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-400 to-blue-500 border-2 border-white flex items-center justify-center text-white text-xs font-semibold"
-                                title={user.name}
+                                className="w-8 h-8 rounded-full bg-[#1A202C] border-2 border-white shadow-sm flex items-center justify-center text-[11px] font-bold text-white relative z-10"
+                                title={u.name}
                               >
-                                {user.name.charAt(0).toUpperCase()}
+                                {u.name.charAt(0).toUpperCase()}
                               </div>
                             ))}
                           </div>
                           {file.sharedWith.length > 3 && (
-                            <span className="text-xs text-gray-500">
-                              +{file.sharedWith.length - 3} more
+                            <span className="text-[12px] font-bold text-[#718096] bg-[#F0F2F5] px-2 py-0.5 rounded-md border border-[#E2E8F0] ml-1">
+                              +{file.sharedWith.length - 3}
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <span className="text-sm text-gray-500">{formatDate(file.sharedAt)}</span>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="text-[14px] text-[#718096]">{formatDate(file.sharedAt)}</span>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          className={`inline-flex items-center px-2.5 py-1 rounded-[6px] text-[12px] font-bold ${
                             file.permission === "editor"
-                              ? "bg-green-100 text-green-800"
-                              : "bg-blue-100 text-blue-800"
+                              ? "bg-[#F0FDF4] text-[#22C55E]"
+                              : "bg-[#F0F2F5] text-[#4A5568]"
                           }`}
                         >
-                          {file.permission === "editor" ? "Editor" : "Viewer"}
+                          {file.permission.charAt(0).toUpperCase() + file.permission.slice(1)}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-6 py-4 whitespace-nowrap text-right">
                         <button 
                           onClick={() => navigate(`/share/manage/${file.fileType === 'directory' ? 'folder' : 'file'}/${file.fileId}`)}
-                          className="text-sm font-medium hover:underline transition-colors"
-                          style={{ color: '#66B2D6' }}
-                          onMouseEnter={(e) => e.target.style.color = '#5aa0c0'}
-                          onMouseLeave={(e) => e.target.style.color = '#66B2D6'}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-bold text-[#718096] hover:text-[#22C55E] hover:bg-white bg-[#F0F2F5] rounded-[8px] shadow-sm transition-all border border-[#E2E8F0]"
                         >
+                          <Settings2 className="w-4 h-4" />
                           Manage
                         </button>
                       </td>

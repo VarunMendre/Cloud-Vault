@@ -30,11 +30,40 @@ redisClient.on("error", (err) => {
 });
 redisClient.on("reconnecting", () => console.log("Redis Client Reconnecting..."));
 
-try {
-  await redisClient.connect();
-  console.log("RedisDB connected");
-} catch (err) {
-  console.error("Initial Redis connection failed:", err);
+let connectingPromise = null;
+
+const connectRedis = async () => {
+  if (redisClient.isOpen) return;
+  if (connectingPromise) return connectingPromise;
+
+  if (!process.env.REDIS_HOST) {
+    console.warn("REDIS_HOST environment variable is MISSING. Redis features will be disabled.");
+    return;
+  }
+
+  connectingPromise = (async () => {
+    try {
+      await redisClient.connect();
+      console.log("RedisDB connected");
+    } catch (err) {
+      console.error("Redis connection failed:", err.message);
+      // Don't re-throw to prevent Init-phase crashes
+    } finally {
+      connectingPromise = null;
+    }
+  })();
+
+  return connectingPromise;
+};
+
+// Initial connection attempt (Top-level await for module-level reliability)
+if (process.env.REDIS_HOST) {
+  try {
+    await connectRedis();
+  } catch (err) {
+    console.error("Critical: Initial Redis connection failed during module load.");
+  }
 }
 
+export { connectRedis };
 export default redisClient;
